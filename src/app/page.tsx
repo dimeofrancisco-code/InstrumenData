@@ -1,69 +1,157 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Instrument = {
+  id: string;
+  person_name: string;
+  instrument_name: string;
+  part_number: string;
+  serial_number: string;
+  photo_url: string;
+  created_at: string;
+};
 
 export default function Home() {
+  const [items, setItems] = useState<Instrument[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function loadItems() {
+    try {
+      const response = await fetch("/api/instruments", { cache: "no-store" });
+      const data = await response.json();
+      if (response.ok) setItems(data);
+    } catch {
+      setMessage("No se pudo conectar con la base de datos.");
+    }
+  }
+
+  useEffect(() => {
+    loadItems();
+  }, []);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+    setMessage("");
+
+    const form = event.currentTarget;
+    const response = await fetch("/api/instruments", {
+      method: "POST",
+      body: new FormData(form),
+    });
+    const data = await response.json();
+
+    if (response.ok) {
+      form.reset();
+      setItems((current) => [data, ...current]);
+      setMessage("Instrumento cargado correctamente.");
+    } else {
+      setMessage(data.error || "No se pudo cargar el instrumento.");
+    }
+
+    setLoading(false);
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="page-shell">
+      <header className="topbar">
+        <div className="brand-mark" aria-hidden="true">
+          <span />
+          <span />
+          <span />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div>
+          <p className="eyebrow">Registro técnico</p>
+          <h1>InstrumenData</h1>
         </div>
-      </main>
-    </div>
+      </header>
+
+      <section className="workspace">
+        <div className="form-column">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Nuevo registro</p>
+              <h2>Cargar instrumento</h2>
+            </div>
+            <span className="status-dot"><i /> Sistema activo</span>
+          </div>
+
+          <form className="instrument-form" onSubmit={submit}>
+            <label>
+              <span>Nombre de la persona o usuario</span>
+              <input name="personName" placeholder="Ej. Juan Pérez" required />
+            </label>
+
+            <label>
+              <span>Nombre del instrumento</span>
+              <input name="instrumentName" placeholder="Ej. Osciloscopio digital" required />
+            </label>
+
+            <div className="field-grid">
+              <label>
+                <span>Número de parte</span>
+                <input name="partNumber" placeholder="PN-0001" required />
+              </label>
+              <label>
+                <span>Número de serie</span>
+                <input name="serialNumber" placeholder="SN-0001" required />
+              </label>
+            </div>
+
+            <label>
+              <span>Fotografía del instrumento</span>
+              <div className="file-field">
+                <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required />
+                <b>Seleccionar archivo</b>
+                <small>JPG, PNG o WEBP · Máx. 5 MB</small>
+              </div>
+            </label>
+
+            {message && <p className="form-message">{message}</p>}
+
+            <button type="submit" disabled={loading}>
+              {loading ? "Cargando..." : "Registrar instrumento"}
+              <span aria-hidden="true">→</span>
+            </button>
+          </form>
+        </div>
+
+        <div className="list-column">
+          <div className="section-heading list-heading">
+            <div>
+              <p className="eyebrow">Inventario</p>
+              <h2>Instrumentos registrados</h2>
+            </div>
+            <span className="count">{String(items.length).padStart(2, "0")}</span>
+          </div>
+
+          {items.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-icon">＋</div>
+              <p>Todavía no hay instrumentos cargados.</p>
+              <small>Completá el formulario para crear el primer registro.</small>
+            </div>
+          ) : (
+            <div className="instrument-list">
+              {items.map((item) => (
+                <article className="instrument-card" key={item.id}>
+                  <img src={item.photo_url} alt={item.instrument_name} />
+                  <div className="card-info">
+                    <p className="card-person">{item.person_name}</p>
+                    <h3>{item.instrument_name}</h3>
+                    <dl>
+                      <div><dt>Parte</dt><dd>{item.part_number}</dd></div>
+                      <div><dt>Serie</dt><dd>{item.serial_number}</dd></div>
+                    </dl>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </main>
   );
 }
